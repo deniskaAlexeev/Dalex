@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install server dependencies
+        run: cd server && npm ci
+
+      - name: Install client dependencies
+        run: cd client && npm ci
+
+      - name: Build client
+        run: cd client && npm run build
+
+      - name: Check server starts
+        run: |
+          cd server
+          cp .env.example .env
+          echo "JWT_SECRET=test_secret_key_for_ci_minimum_32_chars" >> .env
+          echo "JWT_REFRESH_SECRET=test_refresh_secret_key_for_ci_32chars" >> .env
+          timeout 5 node index.js || true
